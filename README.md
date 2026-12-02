@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
   <a href="https://doi.org/10.25663/brainlife.app.679"><img src="https://img.shields.io/badge/Brainlife-brainlife.app.679-blue.svg" alt="Run on brainlife.io"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-see_LICENSE-lightgrey.svg" alt="License"></a>
+  <a href="license.txt"><img src="https://img.shields.io/badge/License-AGPL--3.0-lightgrey.svg" alt="License"></a>
 </p>
 
 ## At a glance
@@ -16,41 +16,41 @@
 
 > **Removes selected ICA components from continuous MEG/EEG with MNE-Python ICA.apply(), optionally auto-detecting EOG and ECG components, and outputs the cleaned raw data with an overlay plot and report.**
 
-Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes the union of components already marked in the ICA, those listed in exclude and, if enabled, those found by find_bads_eog/find_bads_ecg, then reconstructs the signal. Use it to remove ocular or cardiac artifacts after fitting ICA on the same data.
+Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes the union of the components already marked in the ICA, those listed in `exclude` and, if enabled, those found by `find_bads_eog` / `find_bads_ecg`, then reconstructs the signal with `ICA.apply()`. Use it to remove ocular or cardiac artifacts after fitting ICA on the same data. A `product.json` reports the number of excluded components.
 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/raw` · `neuro/meeg/mne/ica` |
 | **Outputs** | `neuro/meeg/mne/raw` · `generic/image/png` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
-| **Resources** | 1 CPUs · 20 GB memory |
+| **Resources** | 1 CPU · 20 GB memory · 1 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679) |
 
 #### Inputs
 
 | Input | Datatype | Required | Description |
 |---|---|---|---|
-| `fif` | `neuro/meeg/mne/raw` | yes | Continuous MEG/EEG data (MNE raw). |
+| `mne` | `neuro/meeg/mne/raw` | yes | Continuous MEG/EEG data (MNE raw) to clean. |
 | `ica` | `neuro/meeg/mne/ica` | yes | Fitted ICA decomposition of the same data (e.g. from ICA-fit). |
 
 #### Outputs
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/raw` | Raw data with the excluded ICA components removed (raw.fif). |
-| `out_figs` | `generic/image/png` | Overlay plot of the signal before and after ICA application. |
-| `out_report` | `report/html` | HTML QC report with the ICA decomposition and excluded components. |
+| `out_dir` | `neuro/meeg/mne/raw` | Raw data with the excluded ICA components removed (`raw.fif`). |
+| `out_figs` | `generic/image/png` | Overlay plot of the signal before and after ICA cleaning (`plot_overlay.png`). |
+| `out_report` | `report/html` | HTML QC report with the ICA decomposition and excluded components (`report.html`). |
 
 <details>
 <summary><b>Parameters</b> (5)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `exclude` | string |  | The indices referring to columns in the ummixing matrix. The components to be zeroed out. If None (default) or an empty list, only components from ica.exclude will be excluded. Else, the union of exclude and ica.exclude will be excluded. |
-| `reject_EOG` | boolean | `false` | Detect and reject EOG related components using correlation (using mne.preprocessing.ICA.find_bads_eog) |
-| `reject_ECG` | boolean | `false` | Detect and reject ECG related components using correlation (using mne.preprocessing.ICA.find_bads_ecg) |
-| `EOG_chan` | string |  | Comma separated EOG channel number(s) or label(s) |
-| `ECG_chan` | string |  | Comma separated ECG channel number(s) or label(s) |
+| `exclude` | string | `""` | Component indices to exclude, in addition to any already marked in the ICA object (`ica.exclude`); the union of the two is excluded. Separate indices with commas, spaces or semicolons (e.g. `0, 1, 13`). |
+| `reject_EOG` | boolean | `false` | Automatically detect EOG-related components with `mne.preprocessing.ICA.find_bads_eog` (z-scored correlation) and exclude them. |
+| `EOG_chan` | string | `""` | Name of the single EOG channel used for the automatic EOG detection. Give a channel name; a number (index) does not work. If empty, MNE uses the EOG-type channel(s) of the data, and raises an error (`No EOG channel(s) found`) if there are none. |
+| `reject_ECG` | boolean | `false` | Automatically detect ECG-related components with `mne.preprocessing.ICA.find_bads_ecg` (cross-trial phase statistics) and exclude them. |
+| `ECG_chan` | string | `""` | Name of the single ECG channel used for the automatic ECG detection. Give a channel name; a number (index) does not work. If empty, MNE uses the ECG-type channel if present, otherwise it reconstructs an ECG signal from the MEG channels; EEG-only data without an ECG channel raises an error. |
 
 </details>
 
@@ -60,19 +60,25 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679), choose `neuro/meeg/mne/raw`, `neuro/meeg/mne/ica` from your project, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/raw`, `generic/image/png`, `report/html`.
+Open the App at [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679), select the raw data from your project as the `mne` input and the fitted ICA as the `ica` input, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/raw` (cleaned data), `generic/image/png` (overlay plot) and `report/html` (QC report).
 
 ### Locally
 
-You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brainlifemeeg/mne:1.12.1`), [`jq`](https://jqlang.github.io/jq/).
+You need [Singularity/Apptainer](https://apptainer.org/); the App runs in `brainlifemeeg/mne:1.12.1`.
 
-1. Clone this repository.
+1. Clone this repository with its `brainlife_utils` submodule:
+
+   ```bash
+   git clone --recurse-submodules --branch v1.0 https://github.com/BrainlifeMEEG/ICA-apply.git
+   cd ICA-apply
+   ```
+
 2. Create `config.json` with the paths to your inputs and the parameters:
 
    ```json
    {
-       "mne": "/path/to/fif/mne",
-       "ica": "/path/to/ica/ica",
+       "mne": "/path/to/sub-01_task-example_raw.fif",
+       "ica": "/path/to/ica.fif",
        "exclude": "",
        "reject_EOG": false,
        "reject_ECG": false,
@@ -81,17 +87,17 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
    }
    ```
 
-3. Run `./main`.
+3. Run `./main`. The outputs are written to `out_dir/`, `out_figs/` and `out_report/`, and `product.json` to the working directory.
 
 ## Configuration Parameters
 
 | key | type | default | description |
 |---|---|---|---|
-| `exclude` | string | `""` | Comma-separated list of component indices to exclude, in addition to any already in `ica.exclude`. The union of the two is excluded. |
+| `exclude` | string | `""` | Component indices to exclude, in addition to any already marked in the ICA object (`ica.exclude`); the union of the two is excluded. Separate indices with commas, spaces or semicolons (e.g. `0, 1, 13`). |
 | `reject_EOG` | boolean | `false` | Whether to automatically detect and exclude EOG artifact components using `mne.preprocessing.ICA.find_bads_eog`. |
-| `EOG_chan` | string | `""` | EOG channel name or index for automatic EOG detection (optional). |
+| `EOG_chan` | string | `""` | Name of the single EOG channel for the automatic EOG detection (optional). Give a channel name; a number (index) does not work. If empty, MNE uses the EOG-type channel(s) of the data, and raises an error (`No EOG channel(s) found`) if there are none. |
 | `reject_ECG` | boolean | `false` | Whether to automatically detect and exclude ECG artifact components using `mne.preprocessing.ICA.find_bads_ecg`. |
-| `ECG_chan` | string | `""` | ECG channel name or index for automatic ECG detection (optional). |
+| `ECG_chan` | string | `""` | Name of the single ECG channel for the automatic ECG detection (optional). Give a channel name; a number (index) does not work. If empty, MNE uses the ECG-type channel if present, otherwise it reconstructs an ECG signal from the MEG channels; EEG-only data without an ECG channel raises an error. |
 
 ## Local Testing
 
@@ -104,8 +110,8 @@ python main.py
 
 The app uses MNE-Python's ICA functionality to apply component exclusion to raw data. It supports:
 - Manual component exclusion via index specification
-- Automatic EOG artifact detection using correlation analysis
-- Automatic ECG artifact detection using cross-trial phase statistics
+- Automatic EOG artifact detection using correlation analysis (`find_bads_eog`: z-score threshold 3.0, 1-10 Hz band-pass)
+- Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, automatic threshold, 8-16 Hz band-pass)
 - Quality control visualization and reporting
 
 ## Citing
@@ -113,13 +119,13 @@ The app uses MNE-Python's ICA functionality to apply component exclusion to raw 
 If you use this App, please cite it, the software it builds on and brainlife.io:
 
 - Reject ICA components. brainlife.io App. [doi:10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679)
-- Gramfort et al. MEG and EEG data analysis with MNE-Python. *Frontiers in Neuroscience* 7 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
+- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7(267):1-13 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
 - Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
 - Avesani P, McPherson B, Hayashi S, et al. The open diffusion data derivatives, brain data upcycling via integrated publishing of derivatives and reproducible open cloud services. *Scientific Data* 6:69 (2019). [doi:10.1038/s41597-019-0073-y](https://doi.org/10.1038/s41597-019-0073-y)
 
 ## Authors
 
-- Saeed Zahran (https://github.com/saeedzahranutc)
+- Saeed Zahran (https://github.com/zahransa)
 - Maximilien Chaumon (https://github.com/dnacombo)
 
 ## Funding
@@ -138,9 +144,10 @@ If you use this App, please cite it, the software it builds on and brainlife.io:
 [![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1912270)
 [![NSF-IIS-2148700](https://img.shields.io/badge/NSF_IIS-2148700-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148700)
 [![NSF-OAC-1916518](https://img.shields.io/badge/NSF_OAC-1916518-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1916518)
+[![ANR-20-NEUC-0004](https://img.shields.io/badge/ANR-20--NEUC--0004-orange.svg)](https://anr.fr/Project-ANR-20-NEUC-0004/)
 
-<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running.</sub>
+<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running. These Apps were also supported by the French Agence Nationale de la Recherche (ANR-20-NEUC-0004).</sub>
 
 ## License
 
-See [LICENSE](LICENSE).
+Copyright (c) 2026 MEEG Brainlife team. Licensed under AGPL-3.0, see [license.txt](license.txt).
