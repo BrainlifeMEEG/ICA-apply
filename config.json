@@ -1,6 +1,10 @@
 {
 
   "mne": "/path/to/sub-01_task-example_raw.fif",
-  "ica": "/network/lustre/iss02/cenir/analyse/meeg/BRAINLIFE/code/app-ICA-fit/out_dir/ica.fif",
-  "exclude": "0; 1, 13 14"
+  "ica": "/path/to/sub-01_task-example_ica.fif",
+  "exclude": "0; 1, 13 14",
+  "reject_EOG": true,
+  "reject_ECG": false,
+  "EOG_chan": "",
+  "ECG_chan": ""
 }
