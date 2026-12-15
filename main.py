@@ -46,7 +46,6 @@ from brainlife_utils import (
     add_info_to_product,
     add_raw_info_to_product,
     add_image_to_product,
-    save_figure_with_base64,
     require_config_keys
 )
 
