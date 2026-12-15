@@ -21,7 +21,7 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/raw` · `neuro/meeg/mne/ica` |
-| **Outputs** | `neuro/meeg/mne/raw` · `generic/image/png` · `report/html` |
+| **Outputs** | `neuro/meeg/mne/raw` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
 | **Resources** | 1 CPU · 20 GB memory · 1 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679) |
@@ -38,7 +38,7 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 | Output | Datatype | Description |
 |---|---|---|
 | `out_dir` | `neuro/meeg/mne/raw` | Raw data with the excluded ICA components removed (`raw.fif`). |
-| `out_figs` | `generic/image/png` | Overlay plot of the signal before and after ICA cleaning (`plot_overlay.png`). |
+| `out_figs` | — | Overlay plot of the signal before and after ICA cleaning (`plot_overlay.png`); not archived, shown in `product.json`. |
 | `out_report` | `report/html` | HTML QC report with the ICA decomposition and excluded components (`report.html`). |
 
 <details>
@@ -60,7 +60,7 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679), select the raw data from your project as the `mne` input and the fitted ICA as the `ica` input, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/raw` (cleaned data), `generic/image/png` (overlay plot) and `report/html` (QC report).
+Open the App at [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679), select the raw data from your project as the `mne` input and the fitted ICA as the `ica` input, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/raw` (cleaned data) and `report/html` (QC report); the overlay plot is shown on the process page.
 
 ### Locally
 
