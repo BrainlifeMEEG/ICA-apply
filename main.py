@@ -140,7 +140,7 @@ report_text = f'<p><b>Total Components:</b> {ica.n_components}</p>'
 report_text += f'<p><b>Excluded Components:</b> {len(ica.exclude)}</p>'
 if ica.exclude:
     report_text += f'<p><b>Excluded Indices:</b> {sorted(ica.exclude)}</p>'
-report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False)
+report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False, open_browser=False)
 
 # == APPLY ICA ==
 ica.apply(raw)
