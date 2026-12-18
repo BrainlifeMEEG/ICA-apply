@@ -177,9 +177,22 @@ if config.get('reject_EOG', False):
     _exclude(f'EOG (z-score threshold {eog_threshold})', eog_idx, eog_scores, n_max_eog)
 
 if config.get('reject_ECG', False):
-    ecg_idx, ecg_scores = ica.find_bads_ecg(raw, ch_name=ecg_ch, threshold=ecg_threshold,
-                                            start=None, stop=None, l_freq=8, h_freq=16,
-                                            method='ctps', reject_by_annotation=True, measure='zscore', verbose=None)
+    # CTPS on heartbeat-locked epochs that are baseline-corrected over the whole epoch.
+    # create_ecg_epochs band-passes (8-16 Hz) only the ECG channel to find the beats; the
+    # epochs themselves are not filtered. If the data were not high-passed, each epoch keeps
+    # its own offset, which dominates the phase of every component: CTPS then scores nearly
+    # all components as phase-locked to the heartbeat. Removing the per-epoch mean avoids it.
+    ecg_epochs = mne.preprocessing.create_ecg_epochs(raw, ch_name=ecg_ch, l_freq=8, h_freq=16,
+                                                     reject_by_annotation=True,
+                                                     preload=True)
+    if len(ecg_epochs) == 0:
+        exit_with_error(product_items, 'reject_ECG: no heartbeat found on the ECG channel '
+                                       f'({ecg_ch or "automatic"}); check ECG_chan or turn reject_ECG off.')
+    ecg_epochs.apply_baseline((None, None))
+    ecg_idx, ecg_scores = ica.find_bads_ecg(ecg_epochs, ch_name=ecg_ch, threshold=ecg_threshold,
+                                            method='ctps', measure='zscore', verbose=None)
+    add_info_to_product(product_items, f'ECG: CTPS on {len(ecg_epochs)} heartbeat epochs '
+                                       f'(baseline-corrected over the whole epoch)')
     _exclude(f'ECG (CTPS threshold {ecg_threshold})', ecg_idx, ecg_scores, n_max_ecg)
 
 # == CREATE OVERLAY VISUALIZATION ==

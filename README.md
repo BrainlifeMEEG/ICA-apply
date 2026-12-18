@@ -119,7 +119,7 @@ python main.py
 The app uses MNE-Python's ICA functionality to apply component exclusion to raw data. It supports:
 - Manual component exclusion via index specification
 - Automatic EOG artifact detection using correlation analysis (`find_bads_eog`: z-score threshold `eog_threshold`, default 3, 1-10 Hz band-pass; at most `n_max_eog` components)
-- Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, threshold `ecg_threshold`, default MNE's `auto`, 8-16 Hz band-pass; at most `n_max_ecg` components)
+- Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, threshold `ecg_threshold`, default MNE's `auto`; at most `n_max_ecg` components). The statistic is computed on heartbeat-locked epochs (`create_ecg_epochs`, beats found on the 8-16 Hz band-passed ECG channel) that are baseline-corrected over the whole epoch: on data that were not high-passed, each epoch's offset would otherwise make nearly every component look phase-locked to the heartbeat.
 - Quality control visualization and reporting
 
 ## Citing
