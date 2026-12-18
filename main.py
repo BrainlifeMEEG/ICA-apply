@@ -13,6 +13,9 @@ Inputs:
     - reject_ECG: Boolean to automatically detect and exclude ECG artifacts
     - EOG_chan: Optional EOG channel name or index
     - ECG_chan: Optional ECG channel name or index
+    - eog_threshold: z-score threshold of the EOG detection (default 3)
+    - ecg_threshold: CTPS threshold of the ECG detection, 0-1 or 'auto' (default 'auto')
+    - n_max_eog / n_max_ecg: at most this many detected components are excluded (default: all)
 
 Outputs:
     - out_dir/raw.fif: Raw data with ICA components applied
@@ -46,7 +49,8 @@ from brainlife_utils import (
     add_info_to_product,
     add_raw_info_to_product,
     add_image_to_product,
-    require_config_keys
+    require_config_keys,
+    exit_with_error
 )
 
 # Set up matplotlib for headless execution
@@ -100,22 +104,83 @@ if config.get('ECG_chan') and config['ECG_chan'] != 'None':
     
 product_items = []
 
+
+# == DETECTION PARAMETERS ==
+def _blank(value):
+    return value is None or str(value).strip() in ('', 'None')
+
+
+def _positive_number(key, default, upper=None):
+    """A number > 0 (and <= upper if given); blank -> default."""
+    value = config.get(key)
+    if _blank(value):
+        return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        number = None
+    if number is None or number <= 0 or (upper is not None and number > upper):
+        limit = f' and at most {upper}' if upper is not None else ''
+        exit_with_error(product_items, f"Invalid '{key}' value {value!r}: give a number above 0{limit}, "
+                                       f"or leave it empty for the default ({default}).")
+    return number
+
+
+def _max_components(key):
+    """Maximum number of components to exclude; blank -> no limit (None)."""
+    value = config.get(key)
+    if _blank(value):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        number = None
+    if number is None or not number.is_integer() or number < 1:
+        exit_with_error(product_items, f"Invalid '{key}' value {value!r}: give a whole number of at least 1, "
+                                       f"or leave it empty to exclude every component above the threshold.")
+    return int(number)
+
+
+# EOG: z-scored correlation with the EOG channel. ECG: cross-trial phase statistics (CTPS),
+# whose score is a Kuiper index between 0 and 1. MNE's 'auto' CTPS threshold depends only on
+# the sampling rate and is low at high rates, so it can flag most components; a fixed
+# threshold (e.g. 0.8) together with a maximum number of components is stricter.
+eog_threshold = _positive_number('eog_threshold', 3.0)
+ecg_threshold = config.get('ecg_threshold')
+ecg_threshold = 'auto' if _blank(ecg_threshold) or str(ecg_threshold).strip() == 'auto' \
+    else _positive_number('ecg_threshold', 'auto', upper=1)
+n_max_eog = _max_components('n_max_eog')
+n_max_ecg = _max_components('n_max_ecg')
+
+
+def _exclude(kind, idx, scores, n_max):
+    """Exclude the n_max best-scoring detected components (MNE returns them sorted by score)."""
+    idx = [int(i) for i in idx]
+    kept = idx if n_max is None else idx[:n_max]
+    new = [i for i in kept if i not in ica.exclude]
+    ica.exclude.extend(new)
+    msg = f'{kind}: {len(idx)} component(s) above threshold'
+    if n_max is not None and len(idx) > n_max:
+        msg += f', the {n_max} highest-scoring kept'
+    msg += f'; excluded {kept}'
+    if len(kept) > len(new):
+        msg += f' ({len(kept) - len(new)} already excluded)'
+    add_info_to_product(product_items, msg)
+    print(msg, flush=True)
+
+
 # == DETECT BAD COMPONENTS ==
 if config.get('reject_EOG', False):
-    eog_epochs = mne.preprocessing.create_eog_epochs(raw, ch_name=eog_ch)
-    eog_idx, eog_scores = ica.find_bads_eog(raw, ch_name=eog_ch, threshold=3.0, 
-                                            start=None, stop=None, l_freq=1, h_freq=10, 
+    eog_idx, eog_scores = ica.find_bads_eog(raw, ch_name=eog_ch, threshold=eog_threshold,
+                                            start=None, stop=None, l_freq=1, h_freq=10,
                                             reject_by_annotation=True, measure='zscore', verbose=None)
-    ica.exclude.extend(eog_idx)
-    add_info_to_product(product_items,f'Excluded {len(eog_idx)} EOG artifact components')
+    _exclude(f'EOG (z-score threshold {eog_threshold})', eog_idx, eog_scores, n_max_eog)
 
 if config.get('reject_ECG', False):
-    ecg_epochs = mne.preprocessing.create_ecg_epochs(raw, ch_name=ecg_ch)
-    ecg_idx, ecg_scores = ica.find_bads_ecg(raw, ch_name=ecg_ch, threshold='auto',
+    ecg_idx, ecg_scores = ica.find_bads_ecg(raw, ch_name=ecg_ch, threshold=ecg_threshold,
                                             start=None, stop=None, l_freq=8, h_freq=16,
                                             method='ctps', reject_by_annotation=True, measure='zscore', verbose=None)
-    ica.exclude.extend(ecg_idx)
-    add_info_to_product(product_items,f'Excluded {len(ecg_idx)} ECG artifact components')
+    _exclude(f'ECG (CTPS threshold {ecg_threshold})', ecg_idx, ecg_scores, n_max_ecg)
 
 # == CREATE OVERLAY VISUALIZATION ==
 plt.figure(figsize=(12, 6))
@@ -136,7 +201,7 @@ report = mne.Report(title='ICA Application Report', verbose=False)
 report.add_ica(ica, 'ICA Components', inst=raw)
 
 # Add overlay information
-report_text = f'<p><b>Total Components:</b> {ica.n_components}</p>'
+report_text = f'<p><b>Total Components:</b> {ica.n_components_}</p>'
 report_text += f'<p><b>Excluded Components:</b> {len(ica.exclude)}</p>'
 if ica.exclude:
     report_text += f'<p><b>Excluded Indices:</b> {sorted(ica.exclude)}</p>'

@@ -1,10 +1,13 @@
 {
-
-  "mne": "/path/to/sub-01_task-example_raw.fif",
-  "ica": "/path/to/sub-01_task-example_ica.fif",
-  "exclude": "0; 1, 13 14",
-  "reject_EOG": true,
-  "reject_ECG": false,
-  "EOG_chan": "",
-  "ECG_chan": ""
+    "mne": "/path/to/sub-01_task-example_raw.fif",
+    "ica": "/path/to/sub-01_task-example_ica.fif",
+    "exclude": "0; 1, 13 14",
+    "reject_EOG": true,
+    "reject_ECG": false,
+    "EOG_chan": "",
+    "ECG_chan": "",
+    "eog_threshold": 3,
+    "n_max_eog": "",
+    "ecg_threshold": "auto",
+    "n_max_ecg": ""
 }

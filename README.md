@@ -42,7 +42,7 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 | `out_report` | `report/html` | HTML QC report with the ICA decomposition and excluded components (`report.html`). |
 
 <details>
-<summary><b>Parameters</b> (5)</summary>
+<summary><b>Parameters</b> (9)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -51,6 +51,10 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 | `EOG_chan` | string | `""` | Name of the single EOG channel used for the automatic EOG detection. Give a channel name; a number (index) does not work. If empty, MNE uses the EOG-type channel(s) of the data, and raises an error (`No EOG channel(s) found`) if there are none. |
 | `reject_ECG` | boolean | `false` | Automatically detect ECG-related components with `mne.preprocessing.ICA.find_bads_ecg` (cross-trial phase statistics) and exclude them. |
 | `ECG_chan` | string | `""` | Name of the single ECG channel used for the automatic ECG detection. Give a channel name; a number (index) does not work. If empty, MNE uses the ECG-type channel if present, otherwise it reconstructs an ECG signal from the MEG channels; EEG-only data without an ECG channel raises an error. |
+| `eog_threshold` | number | `3` | z-score threshold of the automatic EOG detection: components whose correlation with the EOG channel exceeds this z-score are flagged. |
+| `n_max_eog` | integer | `""` (no limit) | Exclude at most this many EOG components, the highest-scoring first. Empty: every component above the threshold. |
+| `ecg_threshold` | number or `auto` | `auto` | Threshold (0–1) of the automatic ECG detection, on the cross-trial phase statistic (Kuiper index). `auto` is MNE's value, which depends only on the sampling rate and is low at high rates (about 0.16 at 1100 Hz), so it can flag most components; a fixed value such as `0.8` is stricter. |
+| `n_max_ecg` | integer | `""` (no limit) | Exclude at most this many ECG components, the highest-scoring first. Empty: every component above the threshold. |
 
 </details>
 
@@ -98,6 +102,10 @@ You need [Singularity/Apptainer](https://apptainer.org/); the App runs in `brain
 | `EOG_chan` | string | `""` | Name of the single EOG channel for the automatic EOG detection (optional). Give a channel name; a number (index) does not work. If empty, MNE uses the EOG-type channel(s) of the data, and raises an error (`No EOG channel(s) found`) if there are none. |
 | `reject_ECG` | boolean | `false` | Whether to automatically detect and exclude ECG artifact components using `mne.preprocessing.ICA.find_bads_ecg`. |
 | `ECG_chan` | string | `""` | Name of the single ECG channel for the automatic ECG detection (optional). Give a channel name; a number (index) does not work. If empty, MNE uses the ECG-type channel if present, otherwise it reconstructs an ECG signal from the MEG channels; EEG-only data without an ECG channel raises an error. |
+| `eog_threshold` | number | `3` | Z-score threshold of the automatic EOG detection: components whose correlation with the EOG channel exceeds this z-score are flagged. |
+| `n_max_eog` | integer | `""` (no limit) | Exclude at most this many EOG components, the highest-scoring first. Empty: every component above the threshold. |
+| `ecg_threshold` | number or `auto` | `auto` | Threshold (0–1) of the automatic ECG detection, on the cross-trial phase statistic (Kuiper index). `auto` is MNE's value, which depends only on the sampling rate and is low at high rates (about 0.16 at 1100 Hz), so it can flag most components; a fixed value such as `0.8` is stricter. |
+| `n_max_ecg` | integer | `""` (no limit) | Exclude at most this many ECG components, the highest-scoring first. Empty: every component above the threshold. |
 
 ## Local Testing
 
@@ -110,8 +118,8 @@ python main.py
 
 The app uses MNE-Python's ICA functionality to apply component exclusion to raw data. It supports:
 - Manual component exclusion via index specification
-- Automatic EOG artifact detection using correlation analysis (`find_bads_eog`: z-score threshold 3.0, 1-10 Hz band-pass)
-- Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, automatic threshold, 8-16 Hz band-pass)
+- Automatic EOG artifact detection using correlation analysis (`find_bads_eog`: z-score threshold `eog_threshold`, default 3, 1-10 Hz band-pass; at most `n_max_eog` components)
+- Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, threshold `ecg_threshold`, default MNE's `auto`, 8-16 Hz band-pass; at most `n_max_ecg` components)
 - Quality control visualization and reporting
 
 ## Citing
