@@ -23,7 +23,7 @@ Reads a fitted ICA object (for example from ICA-fit) and the raw data, excludes 
 | **Inputs** | `neuro/meeg/mne/raw` · `neuro/meeg/mne/ica` |
 | **Outputs** | `neuro/meeg/mne/raw` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
-| **Resources** | 1 CPU · 20 GB memory · 1 h walltime |
+| **Resources** | 1 CPU · 40 GB memory · 2 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.679](https://doi.org/10.25663/brainlife.app.679) |
 
 #### Inputs
@@ -120,6 +120,7 @@ The app uses MNE-Python's ICA functionality to apply component exclusion to raw 
 - Manual component exclusion via index specification
 - Automatic EOG artifact detection using correlation analysis (`find_bads_eog`: z-score threshold `eog_threshold`, default 3, 1-10 Hz band-pass; at most `n_max_eog` components)
 - Automatic ECG artifact detection using cross-trial phase statistics (`find_bads_ecg`: method `ctps`, threshold `ecg_threshold`, default MNE's `auto`; at most `n_max_ecg` components). The statistic is computed on heartbeat-locked epochs (`create_ecg_epochs`, beats found on the 8-16 Hz band-passed ECG channel) that are baseline-corrected over the whole epoch: on data that were not high-passed, each epoch's offset would otherwise make nearly every component look phase-locked to the heartbeat.
+- Memory: long recordings (e.g. several concatenated runs) are handled within about twice the size of the loaded data. The heartbeat epochs keep only the ICA's channels and the ECG channel and are decimated as far as the data's low-pass allows (new rate at least 5 times the low-pass); the overlay figure uses the first 3 s only; the ICA is applied in place, 60 s at a time (same result as in one go).
 - Quality control visualization and reporting
 
 ## Citing

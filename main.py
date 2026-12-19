@@ -182,9 +182,19 @@ if config.get('reject_ECG', False):
     # epochs themselves are not filtered. If the data were not high-passed, each epoch keeps
     # its own offset, which dominates the phase of every component: CTPS then scores nearly
     # all components as phase-locked to the heartbeat. Removing the per-epoch mean avoids it.
+    # Only the ICA's channels (and the ECG channels) are kept, and the epochs are
+    # decimated as far as the data's low-pass allows without aliasing (new rate
+    # >= 5 x low-pass): on long recordings, full-rate epochs of every channel
+    # take several times the memory of the raw data. CTPS only needs the phase
+    # of the components around each beat.
+    ecg_picks = list(ica.ch_names) + [raw.ch_names[i] for i in mne.pick_types(raw.info, ecg=True)
+                                      if raw.ch_names[i] not in ica.ch_names]
+    if ecg_ch and ecg_ch not in ecg_picks:
+        ecg_picks.append(ecg_ch)
+    ecg_decim = max(1, int(raw.info['sfreq'] // (5 * raw.info['lowpass'])))
     ecg_epochs = mne.preprocessing.create_ecg_epochs(raw, ch_name=ecg_ch, l_freq=8, h_freq=16,
-                                                     reject_by_annotation=True,
-                                                     preload=True)
+                                                     reject_by_annotation=True, picks=ecg_picks,
+                                                     decim=ecg_decim, preload=True)
     if len(ecg_epochs) == 0:
         exit_with_error(product_items, 'reject_ECG: no heartbeat found on the ECG channel '
                                        f'({ecg_ch or "automatic"}); check ECG_chan or turn reject_ECG off.')
@@ -192,12 +202,19 @@ if config.get('reject_ECG', False):
     ecg_idx, ecg_scores = ica.find_bads_ecg(ecg_epochs, ch_name=ecg_ch, threshold=ecg_threshold,
                                             method='ctps', measure='zscore', verbose=None)
     add_info_to_product(product_items, f'ECG: CTPS on {len(ecg_epochs)} heartbeat epochs '
-                                       f'(baseline-corrected over the whole epoch)')
+                                       f'(baseline-corrected over the whole epoch, '
+                                       f'{ecg_epochs.info["sfreq"]:g} Hz)')
+    del ecg_epochs
     _exclude(f'ECG (CTPS threshold {ecg_threshold})', ecg_idx, ecg_scores, n_max_ecg)
 
 # == CREATE OVERLAY VISUALIZATION ==
+# plot_overlay shows the first 3 s; it cleans a copy of the data it is given, so
+# give it only those seconds (re-read from disk) instead of a copy of everything.
+overlay_raw = mne.io.read_raw_fif(data_file, preload=False, verbose=False)
+overlay_raw.crop(0, min(3., overlay_raw.times[-1])).load_data()
 plt.figure(figsize=(12, 6))
-ica.plot_overlay(raw, show=False)
+ica.plot_overlay(overlay_raw, show=False)
+del overlay_raw
 overlay_fig_path = os.path.join('out_figs', 'plot_overlay.png')
 plt.savefig(overlay_fig_path, dpi=150)
 plt.close()
@@ -221,7 +238,11 @@ if ica.exclude:
 report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False, open_browser=False)
 
 # == APPLY ICA ==
-ica.apply(raw)
+# In place, 60 s at a time: applying to the whole recording at once needs about
+# twice its size again in temporary arrays.
+chunk = int(60 * raw.info['sfreq'])
+for start in range(0, raw.n_times, chunk):
+    ica.apply(raw, start=start, stop=min(start + chunk, raw.n_times))
 
 # Save processed raw data
 raw.save(os.path.join('out_dir', 'raw.fif'), overwrite=True)
